@@ -7,6 +7,16 @@ A Level-1 IT support assistant that answers from an approved knowledge base with
 
 **Stack:** FastAPI, PostgreSQL 16, ChromaDB, LangChain with Google Gemini, Next.js, Docker Compose.
 
+## Live simulator
+
+Try the interface in your browser, with no install and no API key:
+
+**https://dreadclamity.github.io/ai-has/**
+
+The simulator is a static demo that imitates the real system's behavior: cited answers, confirm-before-act tools,
+PII redaction, prompt-injection blocking, human handoff and the admin dashboard. It does not run the real AI pipeline.
+Use the Quick start below to run the full system.
+
 ## Screenshots
 
 ### Login
@@ -38,6 +48,7 @@ A Level-1 IT support assistant that answers from an approved knowledge base with
 - **Governance:** JWT + RBAC, PII redaction before storage and before the LLM, prompt-injection detection, rate limits, login lockout.
 - **Human in the loop:** agent queue with claim, reply and resolve; live handoff from the employee chat.
 - **Observability:** admin dashboard for deflection, latency, MTTR, guardrail events and tool calls.
+- **Themes:** light and dark mode with a pink brand palette, remembered per browser.
 
 ## Quick start
 
@@ -84,7 +95,7 @@ automation/         mock Jira / AD / webhook sink
 knowledge_base/     IT SOP files (Markdown)
 db/schema.sql       database schema and KPI views
 tests/              unit, integration, eval, load
-docs/               technical documentation and screenshots (docs/images)
+docs/               technical documentation, screenshots (docs/images) and the live simulator (docs/index.html)
 ```
 
 ## Configuration
@@ -94,4 +105,5 @@ See `.env.example`. Key tuning values: `RAG_MIN_VECTOR` (0.76), `RAG_STRONG_VECT
 ## Known limits
 
 Free-tier Gemini (daily quota, 4 to 6 second answers), in-memory rate limiting, regex-based PII detection, mock Jira / AD.
+The live simulator uses canned answers and keyword matching, not the real model.
 See the technical documentation, section 12.
