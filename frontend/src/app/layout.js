@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Peppa TechHelp",
+  title: "AI-HAS Helpdesk",
   description: "AI-Powered Enterprise Helpdesk & Workflow Automation System",
 };
 
