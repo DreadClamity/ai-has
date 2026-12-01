@@ -14,8 +14,8 @@ const LINKS = [
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark" aria-hidden="true">H</span>
-      <strong>AI-HAS</strong>
+      <span className="brand-mark" aria-hidden="true">P</span>
+      <strong>Peppa TechHelp</strong>
       <span className="brand-caption">IT Helpdesk</span>
     </div>
   );
