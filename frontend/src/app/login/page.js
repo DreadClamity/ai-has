@@ -52,6 +52,7 @@ export default function LoginPage() {
         <p className="muted">Find answers from your IT knowledge base or pick up the conversation with the service desk.</p>
       </section>
       <form className="card login-box" onSubmit={submit}>
+<<<<<<< HEAD
         <h2>Sign in to your workspace</h2>
         <label htmlFor="email">Work email</label>
         <input id="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" required />
@@ -59,6 +60,15 @@ export default function LoginPage() {
         <input id="password" value={password} onChange={(e) => setPassword(e.target.value)} type={showPassword ? "text" : "password"} autoComplete="current-password" required />
         <label className="checkbox"><input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} /> Show password</label>
         {error && <div className="error" role="alert">{error}</div>}
+=======
+          <h2>Peppa TechHelp</h2>
+        <p className="muted">Sign in to continue</p>
+        <label>Email</label>
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
+        <label>Password</label>
+        <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required />
+        {error && <div className="error">{error}</div>}
+>>>>>>> 8a95da7 (Rebrand to Peppa TechHelp with pink theme)
         <button className="btn btn-primary" disabled={busy} type="submit">
           {busy ? "Signing in..." : "Sign in"}
         </button>

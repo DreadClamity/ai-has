@@ -32,6 +32,7 @@ export default function Header({ user }) {
 
   return (
     <header className="header">
+<<<<<<< HEAD
       <div className="topbar">
         <Brand />
         <div className="who">
@@ -39,6 +40,10 @@ export default function Header({ user }) {
           <ThemeToggle />
           <button className="btn" onClick={logout}>Sign out</button>
         </div>
+=======
+      <div className="brand">
+        Peppa TechHelp <span>IT Helpdesk</span>
+>>>>>>> 8a95da7 (Rebrand to Peppa TechHelp with pink theme)
       </div>
       <nav className="workspace-nav" aria-label="Workspace">
         {LINKS.filter((link) => link.roles.includes(user.role)).map((link) => (
