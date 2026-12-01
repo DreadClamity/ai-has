@@ -1,9 +1,35 @@
-# AI-HAS: AI-Powered Enterprise Helpdesk & Workflow Automation System
+# Peppa TechHelp: AI-Powered Enterprise Helpdesk & Workflow Automation System
+
+*Capstone codename: AI-HAS. The repository, Docker services and demo accounts keep the `ai-has` / `aihas` names.*
 
 A Level-1 IT support assistant that answers from an approved knowledge base with citations, takes confirmed actions
 (password reset link, ticket creation, escalation), and hands anything uncertain to a human agent.
 
 **Stack:** FastAPI, PostgreSQL 16, ChromaDB, LangChain with Google Gemini, Next.js, Docker Compose.
+
+## Screenshots
+
+### Login
+![Login page](docs/images/login.png)
+
+### Employee View
+![Employee view](docs/images/employee.png)
+
+### Chat Assistant
+![Chat box](docs/images/chatbox.png)
+
+### Agent Queue
+![Agent queue](docs/images/agent.png)
+
+### Agent Live Chat Handoff
+![Agent chat box](docs/images/agentchatbox.png)
+
+### Agent Ticket Resolution
+![Agent ticket resolve](docs/images/agentticketresolve.png)
+
+### Admin Dashboard
+![Admin dashboard](docs/images/admin.png)
+![Admin dashboard, continued](docs/images/admin2.png)
 
 ## Features
 
@@ -18,7 +44,7 @@ A Level-1 IT support assistant that answers from an approved knowledge base with
 Requirements: Docker Desktop, Git, a Google Gemini API key.
 
 ```powershell
-git clone <your-repo-url>
+git clone https://github.com/DreadClamity/ai-has.git
 cd ai-has
 Copy-Item .env.example .env
 ```
@@ -58,7 +84,7 @@ automation/         mock Jira / AD / webhook sink
 knowledge_base/     IT SOP files (Markdown)
 db/schema.sql       database schema and KPI views
 tests/              unit, integration, eval, load
-docs/               technical documentation
+docs/               technical documentation and screenshots (docs/images)
 ```
 
 ## Configuration
