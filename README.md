@@ -11,11 +11,12 @@ A Level-1 IT support assistant that answers from an approved knowledge base with
 
 Try the interface in your browser, with no install and no API key:
 
-**https://dreadclamity.github.io/ai-has/**
+- **Hosted:** https://dreadclamity.github.io/ai-has/
+- **Quick preview:** https://htmlpreview.github.io/?https://github.com/DreadClamity/ai-has/blob/main/docs/index.html
+- **Offline:** download or clone the repo and open `docs/index.html` in any browser.
 
 The simulator is a static demo that imitates the real system's behavior: cited answers, confirm-before-act tools,
 PII redaction, prompt-injection blocking, human handoff and the admin dashboard. It does not run the real AI pipeline.
-Use the Quick start below to run the full system.
 
 ## Screenshots
 
