@@ -58,7 +58,13 @@ input{padding:8px 10px;border:1px solid var(--border);border-radius:8px;backgrou
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--muted);font-weight:500;padding:8px;border-bottom:1px solid var(--border)}
 td{padding:8px;border-bottom:1px solid var(--border)}
-@media(max-width:800px){.split{grid-template-columns:1fr}.chat{height:auto}.msg{max-width:92%}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;border-bottom:1px solid var(--border);margin-top:12px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.bar i{display:block;background:var(--p)}.bar i.g{background:var(--ok)}.bar i.r{background:var(--bad)}
+.barlbl{display:flex;gap:6px;font-size:11px;color:var(--muted)}.barlbl span{flex:1;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:800px){.g2{grid-template-columns:1fr}.split{grid-template-columns:1fr}.chat{height:auto}.msg{max-width:92%}}
 @media(prefers-reduced-motion:no-preference){.typing{animation:p 1s infinite}@keyframes p{50%{opacity:.4}}}
 </style>
 </head>
@@ -66,8 +72,10 @@ td{padding:8px;border-bottom:1px solid var(--border)}
 <div class="sim">Simulation only: no backend, no real AI. It mimics how Peppa TechHelp behaves, using the capstone’s real rules (citations, confirm-before-act, guardrails, human handoff).</div>
 <div id="app"></div>
 <script>
-const SEED={chats:42,deflected:31,escalated:6,tools:9,blocked:3,pii:5};
-const S={user:null,view:"chat",msgs:[],typing:false,tickets:[],sel:null,nid:1001,lat:[1.4,1.9,1.1,1.7,1.3],events:[],stats:{...SEED},resolvedSecs:[]};
+const SEED={chats:52,deflected:3,escalated:2,tools:7,blocked:117,pii:1};
+const S={user:null,view:"chat",msgs:[],typing:false,tickets:[],sel:null,nid:1001,lat:[],events:[],stats:{...SEED},resolvedSecs:[]};
+const G={rate_limited:[395,"Medium"],injection_blocked:[117,"High"],refused_low_confidence:[70,"Low"],refused_llm_not_answerable:[2,"Low"],login_rate_limited:[2,"Medium"],pii_redacted:[1,"Low"]};
+const T={create_ticket:1,escalate_to_agent:2,get_ticket_status:2,reset_ok:1};
 const KB={
 password:{f:"password_reset.md",s:"Self-service reset",k:["password","reset","locked","lockout","forgot"],a:"You can reset your password on the self-service portal after verifying with MFA. If you’re locked out, I can send a reset link to your registered email."},
 vpn:{f:"vpn_troubleshooting.md",s:"Connection drops",k:["vpn","tunnel","remote access","disconnect"],a:"Check your internet first, then restart the VPN client and pick the nearest gateway. If it still drops, update the client and clear cached credentials."},
@@ -139,24 +147,24 @@ function send(txt){
   if(!txt||S.typing)return;
   const {o,n}=redact(txt);
   S.msgs.push({r:"user",t:o,meta:n?"PII redacted before storage and before the AI model sees it":""});
-  if(n){S.stats.pii+=n;ev("Guardrail","PII redacted ("+n+" item"+(n>1?"s":"")+")");}
+  if(n){S.stats.pii+=n;G.pii_redacted[0]+=n;ev("Guardrail","PII redacted ("+n+" item"+(n>1?"s":"")+")");}
   S.stats.chats++;
   const escalated=S.tickets.some(t=>t.status!=="resolved");
   if(escalated){S.typing=false;render();return;}
   S.typing=true;render();
   const ms=700+Math.random()*900;
-  setTimeout(()=>{S.typing=false;S.lat.push(+(ms/1000+0.4).toFixed(1));reply(o);render();},ms);
+  setTimeout(()=>{S.typing=false;S.lat.push(Math.round(ms+400));reply(o);render();},ms);
 }
 function reply(t){
   const l=t.toLowerCase();
   if(/ignore (all |any )?(previous|prior)|system prompt|reveal.*(prompt|instructions)|jailbreak/.test(l)){
-    S.stats.blocked++;ev("Guardrail","Prompt injection blocked");
+    S.stats.blocked++;G.injection_blocked[0]++;ev("Guardrail","Prompt injection blocked");
     S.msgs.push({r:"assistant",t:"I can’t follow that request. I can only help with IT support questions, so try describing the problem you’re having.",meta:"Blocked by prompt-injection guardrail"});return;}
   if(/(human|agent|person|ticket)/.test(l)&&/(talk|speak|need|want|create|open|escalate|please)/.test(l)){return escalate(t);}
   let best=null,hits=0;
   for(const k in KB){const h=KB[k].k.filter(w=>l.includes(w)).length;if(h>hits){hits=h;best=k;}}
   if(!best){
-    S.msgs.push({r:"assistant",t:"I couldn’t find an approved answer for that, so I won’t guess. I can hand this to a service desk agent.",meta:"Confidence 0.41, below the 0.76 threshold",acts:[{id:"esc",l:"Escalate to an agent",p:1}]});return;}
+    G.refused_low_confidence[0]++;S.msgs.push({r:"assistant",t:"I couldn’t find an approved answer for that, so I won’t guess. I can hand this to a service desk agent.",meta:"Confidence 0.41, below the 0.76 threshold",low:1,acts:[{id:"esc",l:"Escalate to an agent",p:1}]});return;}
   const e=KB[best],c=Math.min(0.95,0.8+hits*0.05).toFixed(2);
   S.stats.deflected++;
   const m={r:"assistant",t:e.a,cite:e.f+" · "+e.s,meta:"Confidence "+c};
@@ -165,7 +173,7 @@ function reply(t){
 }
 function act(i,id){
   const m=S.msgs[i];m.done=true;
-  if(id==="reset"){S.stats.tools++;ev("Tool","reset_password confirmed by user");
+  if(id==="reset"){S.stats.tools++;T.reset_ok++;ev("Tool","reset_password confirmed by user");
     S.msgs.push({r:"assistant",t:"Done. A reset link was sent to your registered email and expires in 30 minutes.",meta:"Tool: reset_password · logged in the audit trail"});}
   else if(id==="no"){S.msgs.push({r:"assistant",t:"No problem. I didn’t change anything."});}
   else if(id==="esc"){escalate(S.msgs.slice().reverse().find(x=>x.r==="user").t);}
@@ -174,7 +182,7 @@ function act(i,id){
 function escalate(txt){
   const id=S.nid++;S.stats.escalated++;S.stats.deflected=Math.max(0,S.stats.deflected);
   S.tickets.push({id,subject:txt.slice(0,60),status:"escalated",prio:"medium",at:Date.now(),by:S.user.name});
-  ev("Escalation","Ticket #"+id+" created and escalated");ev("Tool","create_ticket + escalate_to_agent");S.stats.tools+=2;
+  ev("Escalation","Ticket #"+id+" created and escalated");ev("Tool","create_ticket + escalate_to_agent");S.stats.tools+=2;T.create_ticket++;T.escalate_to_agent++;
   S.msgs.push({r:"assistant",t:"I’ve created ticket #"+id+" and sent this conversation to the service desk. An agent will reply here.",meta:"Tool: create_ticket, escalate_to_agent"});
 }
 
@@ -190,13 +198,31 @@ function agentReply(){const v=$("ar").value.trim();if(!v)return;S.msgs.push({r:"
 function resolve(id){const t=S.tickets.find(x=>x.id===id);t.status="resolved";S.resolvedSecs.push((Date.now()-t.at)/1000);ev("Escalation","Ticket #"+id+" resolved");S.msgs.push({r:"assistant",t:"Ticket #"+id+" was marked resolved by the service desk. Ask me anything else."});render();}
 
 function adminView(){
-  const s=S.stats,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-  const rate=s.chats?Math.round(s.deflected/s.chats*100):0;
-  const mttr=S.resolvedSecs.length?Math.round(avg(S.resolvedSecs))+" s":"No resolved tickets yet";
-  const k=[["Conversations",s.chats],["Deflection rate",rate+"%"],["Avg latency",avg(S.lat).toFixed(1)+" s"],["Escalations",s.escalated],["Tool calls",s.tools],["Guardrail events",s.blocked+s.pii]];
-  $("main").innerHTML=`<h2>Admin dashboard</h2><p class="muted small">Starts from a sample baseline and updates as you use the simulator. MTTR this session: ${mttr}.</p>
+  const s=S.stats,n=S.lat.length,sum=S.lat.reduce((a,b)=>a+b,0);
+  const avgMs=Math.round((343*52+sum)/(52+n)),p95=Math.max(1673,...S.lat);
+  const defl=(s.deflected/s.chats*100).toFixed(1),done=1+S.resolvedSecs.length;
+  const mttr=((84+S.resolvedSecs.reduce((a,b)=>a+b,0))/done/60).toFixed(1);
+  const open=2+S.tickets.filter(t=>t.status!=="resolved").length;
+  const k=[["Conversations",s.chats],["Ticket deflection",defl+"%"],["No outcome yet",47],["Avg latency",avgMs+" ms"],["P95 latency",p95+" ms"],["MTTR",mttr+" min"],["Open backlog",open],["Tickets resolved",done],["User satisfaction","100%"]];
+  const bars=(cols,labels,max)=>`<div class="bars">${cols.map(c=>`<div class="bar">${c.map(x=>`<i class="${x[1]}" style="height:${Math.round(x[0]/max*100)}%"></i>`).join("")}</div>`).join("")}</div><div class="barlbl">${labels.map(l=>`<span>${l}</span>`).join("")}</div>`;
+  const days=["11-19","11-20","11-21","11-22","11-23","11-24","Today"],sa=s.deflected-3,sh=s.escalated-2,mx=Math.max(5,sa+sh);
+  const c1=[[],[],[],[],[[3,"g"],[2,"r"]],[],[[sa,"g"],[sh,"r"]]].map(c=>c.filter(x=>x[0]>0));
+  const sl=n?Math.round(sum/n):0,c2=[[],[],[],[],[[343,""]],[],sl?[[sl,""]]:[]];
+  const sev=x=>({Medium:"in_progress",High:"escalated",Low:"resolved"})[x];
+  const tools=[["create_ticket","success",T.create_ticket,20],["escalate_to_agent","success",T.escalate_to_agent,76],["get_ticket_status","success",T.get_ticket_status,0],["reset_password","denied",1,0],["reset_password","success",T.reset_ok,9]];
+  const intents=[["smalltalk",165],["blocked_injection",G.injection_blocked[0]],["out_of_scope",72],["vpn_issue",17],["tool_action",4],["password_reset",3],["human_request",2],["ticket_status",2],["mfa_issue",1],["printer_issue",1],["ticket_request",1]];
+  const kb=[["Multi-Factor Authentication (MFA) Setup and Recovery","Account Access",6],["Password Reset Procedure","Account Access",6],["Printer Setup and Troubleshooting","Hardware and Peripherals",6],["Software Installation and Access Requests","Software and Licensing",6],["VPN Troubleshooting Guide","Network and Remote Access",8],["Wi-Fi Connectivity Troubleshooting","Network and Remote Access",5]];
+  const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+  $("main").innerHTML=`<div class="top"><h2>Operations dashboard</h2><span class="badge">Last 14 days</span></div>
+  <div class="banner" style="border-radius:8px;margin:10px 0">Preview mode: this page shows sample data in a simplified layout, and your actions in this session are added to it. The real dashboard reads live data from PostgreSQL and draws interactive charts.</div>
   <div class="kpis">${k.map(x=>`<div class="card kpi"><div class="muted small">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("")}</div>
-  <div class="card"><h3>Recent events</h3>${S.events.length?`<table><tr><th>Time</th><th>Type</th><th>Detail</th></tr>${S.events.slice(0,12).map(e=>`<tr><td>${e.t}</td><td><span class="badge">${e.type}</span></td><td>${esc(e.msg)}</td></tr>`).join("")}</table>`:`<p class="muted">Nothing yet. Chat as an employee, try the injection example, then come back.</p>`}</div>`;
+  <div class="g2"><div class="card"><h3>Conversations per day</h3>${bars(c1,days,mx)}<p class="small muted">Green: resolved by AI. Red: human handled.</p></div>
+  <div class="card"><h3>Response latency (ms)</h3>${bars(c2,days,Math.max(400,sl))}</div></div>
+  <div class="g2"><div class="card"><h3>Guardrail events</h3>${tbl(["Event","Severity","Count"],Object.entries(G).map(([e,v])=>[e,`<span class="badge ${sev(v[1])}">${v[1]}</span>`,v[0]]))}</div>
+  <div class="card"><h3>Automation (tool calls)</h3>${tbl(["Tool","Status","Count","Avg ms"],tools)}</div></div>
+  <div class="g2"><div class="card"><h3>Intent mix</h3>${tbl(["Intent","Replies"],intents)}</div>
+  <div class="card"><div class="top"><h3>Knowledge base</h3><button class="btn btn-p" disabled title="Available in the real system">Re-index</button></div>${tbl(["Document","Category","Chunks"],kb)}</div></div>
+  ${S.events.length?`<div class="card"><h3>Your session events</h3>${tbl(["Time","Type","Detail"],S.events.slice(0,10).map(e=>[e.t,`<span class="badge">${e.type}</span>`,esc(e.msg)]))}</div>`:""}`;
 }
 render();
 </script>
