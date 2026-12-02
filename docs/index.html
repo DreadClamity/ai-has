@@ -112,7 +112,8 @@ function render(){
     return;
   }
   const r=S.user.role;
-  const links=[["chat","Chat",1],["agent","Agent Queue",r!=="employee"],["admin","Admin Dashboard",r==="admin"]].filter(l=>l[2]);
+  const q=S.tickets.filter(t=>t.status==="escalated").length;
+  const links=[["chat","Chat",1],["agent","Agent Queue"+(q?" ("+q+")":""),r!=="employee"],["admin","Admin Dashboard",r==="admin"]].filter(l=>l[2]);
   a.innerHTML=`<header class="header"><div class="brand">Peppa TechHelp <span>IT Helpdesk</span></div>
   <nav>${links.map(l=>`<button class="nav ${S.view===l[0]?"on":""}" onclick="go('${l[0]}')">${l[1]}</button>`).join("")}</nav>
   <div class="who">${esc(S.user.name)} <span class="badge">${r}</span><button class="btn" onclick="toggleTheme()">Light / dark</button><button class="btn" onclick="logout()">Log out</button></div></header>
@@ -133,7 +134,7 @@ function chatView(){
   $("main").innerHTML=`<div class="card chat">${esca?`<div class="banner">A service desk agent is handling this conversation.</div>`:""}
   <div class="msgs" id="msgs">${S.msgs.map(msgHTML).join("")}${S.typing?`<div class="msg assistant typing">Searching the knowledge base…</div>`:""}</div>
   <div class="chips">${CHIPS.map((c,i)=>`<button class="chip" onclick="send(CHIPS[${i}])">${esc(c.length>48?c.slice(0,45)+"…":c)}</button>`).join("")}</div>
-  <div class="comp"><input id="in" placeholder="Describe your IT problem" aria-label="Message" onkeydown="if(event.key==='Enter')send()"><button class="btn btn-p" onclick="send()">Send</button></div></div>`;
+  <div class="comp"><input id="in" placeholder="Describe your IT problem" aria-label="Message" onkeydown="if(event.key==='Enter')send()"><button class="btn btn-p" onclick="send()">Send</button><button class="btn" onclick="human()" ${esca?"disabled":""} title="Hand this chat to a service desk agent">Talk to a human</button></div></div>`;
   const m=$("msgs");m.scrollTop=m.scrollHeight;
 }
 
@@ -154,6 +155,14 @@ function send(txt){
   S.typing=true;render();
   const ms=700+Math.random()*900;
   setTimeout(()=>{S.typing=false;S.lat.push(Math.round(ms+400));reply(o);render();},ms);
+}
+function human(){
+  if(S.typing||S.tickets.some(t=>t.status!=="resolved"))return;
+  const last=S.msgs.slice().reverse().find(x=>x.r==="user");
+  S.msgs.push({r:"user",t:"I want to talk to a human."});
+  S.stats.chats++;
+  escalate(last?last.t:"Employee requested a human agent");
+  render();
 }
 function reply(t){
   const l=t.toLowerCase();
